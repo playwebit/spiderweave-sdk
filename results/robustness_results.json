@@ -1,0 +1,423 @@
+{
+  "environment": {
+    "sdk_version": "1.1.0",
+    "python": "3.12.3",
+    "sqlalchemy": "2.1.9",
+    "postgresql": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu",
+    "os": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "cpu_count": 1,
+    "seed": 42,
+    "n_per_scenario": 200,
+    "closure_sizes": [
+      10
+    ],
+    "closure_tables": [
+      "audit_log",
+      "listings",
+      "nft_metadata",
+      "nfts",
+      "ownership",
+      "sessions",
+      "wallets"
+    ],
+    "runtime_s": 74.0
+  },
+  "results": [
+    {
+      "group": "A",
+      "scenario": "Tamper: NFT row (nfts.owner)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "scenario": "Tamper: Wallet row (wallets.status)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "scenario": "Tamper: Session row (sessions.token)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "scenario": "Tamper: Metadata row (nft_metadata.token_uri)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "scenario": "Tamper: Ownership row (ownership.wallet)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "scenario": "Tamper: Listing row (listings.price)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "scenario": "Tamper: Audit row (audit_log.action)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "scenario": "Tamper: Row deletion (audit_log row)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "A",
+      "scenario": "Control: no modification, live verification passes",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% pass",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Inserted child session of the creator wallet (reverse edge declared)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Inserted child session of the creator wallet (outward FK only, no declared edge)",
+      "n": 200,
+      "count": 0,
+      "rate_pct": 0.0,
+      "expected": "0% detected (documented scope)",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Inserted listing for the NFT (reverse edge declared)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Deleted parent row (creator wallet removed, FKs bypassed)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Changed foreign key (nfts.owner re-pointed)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Child moved away (sessions.wallet re-pointed to another wallet)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "NULL foreign key (nfts.metadata_id set to NULL)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Cyclic references nfts->wallets->nfts: closure computed and anchored",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% complete",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Cyclic references: clean verification passes",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% pass",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Cyclic references: tamper of a member detected",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Schema evolution (column added to wallets): live recomputation flags drift",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% flagged (rows now differ)",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Schema evolution (column added): stored-snapshot verification passes",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% pass",
+      "note": ""
+    },
+    {
+      "group": "B",
+      "scenario": "Schema evolution reverted (column dropped): live verification passes again",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% pass",
+      "note": ""
+    },
+    {
+      "group": "C",
+      "scenario": "Session refresh, full-row commitment, live verification (false-positive rate)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% (the live row changed)",
+      "note": ""
+    },
+    {
+      "group": "C",
+      "scenario": "Session refresh, full-row commitment, stored-snapshot verification (false-positive rate)",
+      "n": 200,
+      "count": 0,
+      "rate_pct": 0.0,
+      "expected": "0%",
+      "note": ""
+    },
+    {
+      "group": "C",
+      "scenario": "Session refresh, volatile columns excluded, live verification (false-positive rate)",
+      "n": 200,
+      "count": 0,
+      "rate_pct": 0.0,
+      "expected": "0%",
+      "note": ""
+    },
+    {
+      "group": "C",
+      "scenario": "Session refresh + real tamper of metadata, volatile columns excluded: tamper detected",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "C",
+      "scenario": "Volatile columns excluded: tamper of a NON-excluded column of the same row detected",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "C",
+      "scenario": "New transaction-history rows after the event (balance derived from history): false positives",
+      "n": 200,
+      "count": 0,
+      "rate_pct": 0.0,
+      "expected": "0%",
+      "note": ""
+    },
+    {
+      "group": "D",
+      "scenario": "2 concurrent writers, REPEATABLE READ snapshot: commitments over an inconsistent view",
+      "n": 200,
+      "count": 0,
+      "rate_pct": 0.0,
+      "expected": "0",
+      "note": ""
+    },
+    {
+      "group": "D",
+      "scenario": "2 concurrent writers, READ COMMITTED reads: commitments over an inconsistent view",
+      "n": 200,
+      "count": 199,
+      "rate_pct": 99.5,
+      "expected": "> 0",
+      "note": ""
+    },
+    {
+      "group": "E",
+      "scenario": "Injected anchoring failures (BlockchainAnchorError, nothing recorded)",
+      "n": 200,
+      "count": 52,
+      "rate_pct": 26.0,
+      "expected": "all recoverable",
+      "note": ""
+    },
+    {
+      "group": "E",
+      "scenario": "Injected recording failures after a successful anchor (ChainRecordError)",
+      "n": 200,
+      "count": 100,
+      "rate_pct": 50.0,
+      "expected": "all recoverable",
+      "note": ""
+    },
+    {
+      "group": "E",
+      "scenario": "  of which: entity chain written, global chain failed (partial write)",
+      "n": 200,
+      "count": 51,
+      "rate_pct": 25.5,
+      "expected": "all recoverable",
+      "note": ""
+    },
+    {
+      "group": "E",
+      "scenario": "Commitments anchored exactly once (no loss, no duplicate)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100%",
+      "note": ""
+    },
+    {
+      "group": "E",
+      "scenario": "Anchored commitment equals the original event-time commitment (retry after data change)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100%",
+      "note": ""
+    },
+    {
+      "group": "E",
+      "scenario": "Stored-snapshot verification after recovery",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100% pass",
+      "note": ""
+    },
+    {
+      "group": "E",
+      "scenario": "Global chain and all entity chains verify after recovery (no false tamper alarm)",
+      "n": 1,
+      "count": 1,
+      "rate_pct": 100.0,
+      "expected": "valid",
+      "note": ""
+    },
+    {
+      "group": "F",
+      "scenario": "Node view lags: status reported as 'unconfirmed' (not tampering)",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100%",
+      "note": ""
+    },
+    {
+      "group": "F",
+      "scenario": "After the node catches up: status 'confirmed'",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100%",
+      "note": ""
+    },
+    {
+      "group": "F",
+      "scenario": "Wrong commitment presented for an anchored transaction: status 'mismatch'",
+      "n": 200,
+      "count": 200,
+      "rate_pct": 100.0,
+      "expected": "100%",
+      "note": ""
+    },
+    {
+      "group": "G",
+      "scenario": "Chain event deleted (5-event chain)",
+      "n": 50,
+      "count": 50,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "G",
+      "scenario": "Chain event modified (5-event chain)",
+      "n": 50,
+      "count": 50,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "G",
+      "scenario": "Chain event reordered (5-event chain)",
+      "n": 50,
+      "count": 50,
+      "rate_pct": 100.0,
+      "expected": "100% detected",
+      "note": ""
+    },
+    {
+      "group": "G",
+      "scenario": "Newest chain event removed (tail truncation), links only",
+      "n": 1,
+      "count": 0,
+      "rate_pct": 0.0,
+      "expected": "NOT detectable by links alone; needs on-chain cross-check",
+      "note": ""
+    }
+  ]
+}
