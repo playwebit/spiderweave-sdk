@@ -20,10 +20,24 @@ from spiderweave.exceptions import (
     ChainBrokenError,
     AdapterNotConfiguredError,
     InvalidHashError,
-    TableNotRegisteredError
+    TableNotRegisteredError,
+    BlockchainAnchorError,
+    ChainRecordError
+)
+from spiderweave.ric import (
+    DependencySpec,
+    ForeignKey,
+    DeclaredEdge,
+    InMemoryRowSource,
+    SQLRowSource,
+    RICResult,
+    ric_commit,
+    compute_closure,
+    verify_snapshot,
+    diff_members,
 )
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 __author__ = "Priyanshu Chauhan"
 __license__ = "MIT"
 
@@ -36,5 +50,17 @@ __all__ = [
     "ChainBrokenError",
     "AdapterNotConfiguredError",
     "InvalidHashError",
-    "TableNotRegisteredError"
+    "TableNotRegisteredError",
+    "BlockchainAnchorError",
+    "ChainRecordError",
+    "DependencySpec",
+    "ForeignKey",
+    "DeclaredEdge",
+    "InMemoryRowSource",
+    "SQLRowSource",
+    "RICResult",
+    "ric_commit",
+    "compute_closure",
+    "verify_snapshot",
+    "diff_members",
 ]
