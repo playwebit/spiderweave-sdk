@@ -320,6 +320,35 @@ class SpiderHashEngine:
         result = self.calculate(event_context)
         return result["spider_hash"] == stored_hash
 
+    def calculate_spider_hash(
+        self,
+        table_hashes: Dict[str, str],
+        previous_hash: str = "0" * 64,
+        anchor_data: Optional[Dict] = None,
+        timestamp: Optional[int] = None
+    ) -> str:
+        """
+        Legacy (v1.0) flat Spider Hash over per-table row hashes.
+
+        Called by SpiderWeave.create_spider_hash(). anchor_data and
+        timestamp are mixed into the hash so that they are bound to it
+        (v1.0.0 called this method but it did not exist).
+
+        For the event-scoped Relational Integrity Closure described in the
+        paper, use spiderweave.ric / SpiderWeave.create_ric_commit().
+        """
+        base = GenericStrategy().mix_hashes(
+            {"table_hashes": dict(table_hashes), "previous_hash": previous_hash}
+        )
+        extra = [base]
+        if anchor_data:
+            extra.append("anchor:" + self.hash_row(anchor_data))
+        if timestamp is not None:
+            extra.append("ts:" + str(int(timestamp)))
+        if len(extra) == 1:
+            return base
+        return hashlib.sha256("|".join(extra).encode()).hexdigest()
+
     def hash_row(self, row_data: Dict) -> str:
         """Hash a single database row deterministically."""
         serialized = json.dumps(row_data, sort_keys=True, default=str)
