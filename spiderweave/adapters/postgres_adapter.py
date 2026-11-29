@@ -31,6 +31,7 @@ import time
 from typing import List, Dict, Optional
 
 from spiderweave.adapters.base_adapter import BaseDBAdapter
+from spiderweave.utils import sanitize_table_name
 
 
 class PostgresAdapter(BaseDBAdapter):
@@ -63,7 +64,7 @@ class PostgresAdapter(BaseDBAdapter):
             with self.engine.connect() as conn:
                 result = conn.execute(
                     self.text(
-                        f"SELECT * FROM {table} WHERE {self.default_pk} = :id LIMIT 1"
+                        f"SELECT * FROM {sanitize_table_name(table)} WHERE {sanitize_table_name(self.default_pk)} = :id LIMIT 1"
                     ),
                     {"id": row_id}
                 )
@@ -171,11 +172,11 @@ class PostgresAdapter(BaseDBAdapter):
 
         with self.engine.connect() as conn:
             for table_def in table_config:
-                table_name = table_def["name"]
-                lookup_key = table_def.get("lookup_key", self.default_pk)
+                table_name = sanitize_table_name(table_def["name"])
+                lookup_key = sanitize_table_name(table_def.get("lookup_key", self.default_pk))
                 lookup_value = event_context.get(lookup_key)
 
-                if not lookup_value:
+                if lookup_value is None or lookup_value == "":
                     rows[table_name] = {}
                     continue
 
