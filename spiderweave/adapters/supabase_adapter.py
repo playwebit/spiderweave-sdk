@@ -131,7 +131,7 @@ class SupabaseAdapter(BaseDBAdapter):
             lookup_key = table_def.get("lookup_key", "id")
             lookup_value = event_context.get(lookup_key)
 
-            if not lookup_value:
+            if lookup_value is None or lookup_value == "":
                 rows[table_name] = {}
                 continue
 
