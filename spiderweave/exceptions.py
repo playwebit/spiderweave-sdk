@@ -79,3 +79,36 @@ class TableNotRegisteredError(SpiderWeaveError):
             f"Table '{table_name}' is not registered. "
             f"Call register_table('{table_name}') first."
         )
+
+
+class BlockchainAnchorError(SpiderWeaveError):
+    """
+    Raised when anchoring a commitment on the blockchain fails.
+    Nothing has been recorded in the chain history, so the event can
+    simply be retried with the same commitment.
+    """
+    def __init__(self, commit: str, cause: Exception):
+        self.commit = commit
+        self.cause = cause
+        super().__init__(
+            f"Anchoring commitment {commit[:16]}... failed: "
+            f"{type(cause).__name__}: {cause}. No chain event was recorded."
+        )
+
+
+class ChainRecordError(SpiderWeaveError):
+    """
+    Raised when the commitment WAS anchored on-chain but recording it in
+    the off-chain chain history failed. The caller must retry
+    SpiderWeave.record_ric_event() with the exception's tx_hash; the
+    anchor must NOT be repeated.
+    """
+    def __init__(self, commit: str, tx_hash: str, cause: Exception):
+        self.commit = commit
+        self.tx_hash = tx_hash
+        self.cause = cause
+        super().__init__(
+            f"Commitment {commit[:16]}... is anchored (tx {tx_hash}) but "
+            f"recording it failed: {type(cause).__name__}: {cause}. "
+            f"Retry record_ric_event(); do not anchor again."
+        )
