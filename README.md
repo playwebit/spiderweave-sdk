@@ -4,7 +4,7 @@
 
 SpiderWeave links your database tables together with cryptographic hashes and anchors the result on any blockchain. If anyone tampers with even a single row in any table — the entire chain breaks instantly, exposing the attack.
 
-Invented by **Priyanshu Chauhan / PlayWebit** as part of the SpiderWeave Hash Architecture research.
+Invented by **Priyanshu Chauhan and Dr. Renu Dalal/ PlayWebit** as part of the SpiderWeave Hash Architecture research.
 
 ---
 
@@ -378,3 +378,27 @@ MIT License. See LICENSE file for details.
 SpiderWeave is open to community adapters for new databases and blockchains.
 To contribute an adapter, implement `BaseDBAdapter` or `BaseBlockchainAdapter`
 and open a pull request.
+
+
+---
+
+## Relational Integrity Closure (v1.1)
+
+```python
+from spiderweave import (SpiderWeave, DependencySpec, DeclaredEdge, SQLRowSource)
+
+spec = DependencySpec.from_sqlalchemy(engine, declared_edges=[
+    DeclaredEdge.reverse_fk("wallets", "sessions", "wallet", "address"),  # wallet -> its sessions
+])
+with SQLRowSource(engine, spec) as snapshot:          # one consistent snapshot
+    out = sc.create_and_anchor_ric("T1", "mint", [("nfts", "T1")], spec, snapshot)
+print(out["commit"], out["tx_hash"], out["closure_size"])
+```
+
+The closure is complete **relative to the dependency specification**:
+foreign keys are followed from referencing row to referenced row; child rows,
+join tables, soft references and JSON references are included only through
+declared edges; unrelated rows reachable by foreign keys are removed with the
+exclusion predicate. Anchoring failures and recovery: see `BlockchainAnchorError`
+and `ChainRecordError`. Run the tests with `pytest tests` (set
+`SPIDERWEAVE_TEST_PG` for the PostgreSQL isolation tests).
