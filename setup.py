@@ -5,7 +5,7 @@ with open("README.md", "r", encoding="utf-8") as f:
 
 setup(
     name="spiderweave",
-    version="1.0.0",
+    version="1.1.0",
     author="Priyanshu Chauhan",
     author_email="",
     description="Cross-table hash architecture for tamper-proof blockchain data integrity",
@@ -29,6 +29,7 @@ setup(
         "postgres":  ["sqlalchemy>=1.4.0", "psycopg2-binary>=2.9.0"],
         "mysql":     ["sqlalchemy>=1.4.0", "pymysql>=1.0.0"],
         "evm":       ["web3>=6.0.0"],
+        "test":      ["pytest", "sqlalchemy>=1.4.0", "web3[tester]>=6.0.0"],
         "all": [
             "supabase>=1.0.0",
             "sqlalchemy>=1.4.0",
