@@ -205,9 +205,30 @@ class EVMAdapter(BaseBlockchainAdapter):
                 "spider_hash": self._extract_hash_from_tx(tx),
                 "block_number": receipt["blockNumber"],
                 "timestamp": block["timestamp"],
+                "sender": tx["from"],
+                "to": tx.get("to"),
             }
         except Exception as e:
             return {"verified": False, "error": str(e)}
+
+    @property
+    def address(self) -> Optional[str]:
+        """Address of the anchoring account (None for a read-only adapter)."""
+        if not self.private_key:
+            return None
+        return self.w3.eth.account.from_key(self.private_key).address
+
+    def anchor_count(self, address: Optional[str] = None) -> int:
+        """
+        Number of transactions sent by `address` (default: the anchoring
+        account), i.e. its nonce. If the account is used only for anchoring,
+        this equals the number of anchors ever sent, so it can be compared
+        with the number of recorded events to detect removed history.
+        """
+        addr = address or self.address
+        if not addr:
+            raise AdapterNotConfiguredError("No address to count anchors for.")
+        return self.w3.eth.get_transaction_count(addr)
 
     def chain_info(self) -> Dict:
         """Network configuration for the reproducibility section of a paper."""
