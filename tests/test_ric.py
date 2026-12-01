@@ -251,3 +251,50 @@ def test_record_retry_after_partial_failure_is_idempotent(nft_world, mk):
     sc.record_ric_event("T1", "mint", pending, ei.value.tx_hash)
     assert len([e for e in db.events if e["chain_id"] == "T1"]) == 1          # no duplicate entity event
     assert sc.detect_tamper("T1")["valid"] and sc.detect_tamper(sc.GLOBAL_CHAIN_ID)["valid"]
+
+
+# ---- v1.1.1: authenticate the anchoring account, timing, completeness ----
+from spiderweave import SpiderWeave as _SW
+
+def test_forged_anchor_from_other_sender_is_rejected(nft_world, mk):
+    db, bc, sc = mk(); s = spec_of(nft_world)
+    good = sc.create_and_anchor_ric("T1", "mint", NFT, s, src(nft_world), timestamp=1000)
+    bc.sender = "0xBADBAD"                                           # attacker anchors the same commitment
+    forged_tx = bc.anchor_hash(good["commit"], "T1", "mint")
+    trusted = ["0xa11ce"]                                             # case-insensitive
+    assert sc.verify_ric_on_chain(good["commit"], good["tx_hash"], trusted_senders=trusted)["status"] == "confirmed"
+    assert sc.verify_ric_on_chain(good["commit"], forged_tx, trusted_senders=trusted)["status"] == "untrusted_sender"
+    unchecked = sc.verify_ric_on_chain(good["commit"], forged_tx)    # no trusted sender known
+    assert unchecked["status"] == "confirmed" and unchecked["sender_checked"] is False
+
+def test_trusted_senders_constructor_default(nft_world, mk):
+    from conftest import MockDB, MockChain
+    db, bc = MockDB(), MockChain()
+    sc = _SW(db, bc, trusted_senders=["0xA11CE"])
+    s = spec_of(nft_world)
+    out = sc.create_and_anchor_ric("T1", "mint", NFT, s, src(nft_world), timestamp=1000)
+    assert sc.verify_ric_on_chain(out["commit"], out["tx_hash"])["status"] == "confirmed"
+    bc.sender = "0xBADBAD"; forged = bc.anchor_hash(out["commit"], "T1", "mint")
+    assert sc.verify_ric_on_chain(out["commit"], forged)["status"] == "untrusted_sender"
+
+def test_anchor_timing_checks(nft_world, mk):
+    db, bc, sc = mk(); s = spec_of(nft_world)
+    bc.now = 1000                                                      # block time 1000 s
+    out = sc.create_and_anchor_ric("T1", "mint", NFT, s, src(nft_world), timestamp=1_000_000)   # tau = 1000 s
+    ok = sc.verify_ric_on_chain(out["commit"], out["tx_hash"], event_timestamp=1_000_000, max_anchor_delay_s=60)
+    assert ok["status"] == "confirmed"
+    assert sc.verify_ric_on_chain(out["commit"], out["tx_hash"], event_timestamp=100_000_000, max_anchor_delay_s=60)["status"] == "early_anchor"
+    assert sc.verify_ric_on_chain(out["commit"], out["tx_hash"], event_timestamp=100_000, max_anchor_delay_s=60)["status"] == "late_anchor"
+
+def test_history_rewrite_with_forged_anchors_is_caught_by_sender_check(nft_world, mk):
+    db, bc, sc = mk(); s = spec_of(nft_world)
+    for ts in (1000, 2000, 3000):
+        sc.create_and_anchor_ric("T1", "update", NFT, s, src(nft_world), timestamp=ts)
+    assert sc.verify_all_on_chain("T1", trusted_senders=["0xA11CE"])["valid"]
+    bc.sender = "0xBADBAD"                                           # attacker re-anchors a rewritten history
+    for e in db.events:
+        e["spider_hash"] = "e" * 63 + str(e["timestamp"] // 1000)
+        e["metadata"]["tx_hash"] = bc.anchor_hash(e["spider_hash"], e["chain_id"], "update")
+    r = sc.verify_all_on_chain("T1", trusted_senders=["0xA11CE"])
+    assert not r["valid"] and all(x["status"] == "untrusted_sender" for x in r["problems"])
+    assert sc.verify_all_on_chain("T1")["valid"]                      # without a trusted sender the forgery goes unnoticed
