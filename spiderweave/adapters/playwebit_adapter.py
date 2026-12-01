@@ -99,7 +99,8 @@ class PlayWebitAdapter(BaseBlockchainAdapter):
                     "verified": True,
                     "spider_hash": data.get("spider_hash"),
                     "block_number": data.get("block_number"),
-                    "timestamp": data.get("timestamp")
+                    "timestamp": data.get("timestamp"),
+                    "sender": data.get("from") or data.get("sender"),
                 }
 
             return {
