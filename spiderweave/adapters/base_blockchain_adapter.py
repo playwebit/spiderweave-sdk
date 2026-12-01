@@ -57,6 +57,11 @@ class BaseBlockchainAdapter(ABC):
         """
         Verify a Spider Hash exists on-chain.
 
+        Return keys: verified, spider_hash, block_number, timestamp (block
+        time in seconds). Adapters SHOULD also return "sender", the address
+        that sent the anchoring transaction: without it a verifier cannot
+        tell the genuine anchor from a forged one sent by someone else.
+
         Args:
             tx_hash: Transaction hash returned by anchor_hash()
 
