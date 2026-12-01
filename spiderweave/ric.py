@@ -319,11 +319,27 @@ def commit_from_hashes(members: List[Ident], hashes: Dict[Ident, str],
     return _sha256("|".join(parts))
 
 
+class _CachedSource(RowSource):
+    """Reads each row once per commitment (closure and snapshot share the rows)."""
+
+    def __init__(self, source: RowSource):
+        self._s, self._c = source, {}
+
+    def fetch(self, ident):
+        if ident not in self._c:
+            self._c[ident] = self._s.fetch(ident)
+        return self._c[ident]
+
+    def find(self, table, column, value):
+        return self._s.find(table, column, value)
+
+
 def ric_commit(anchors: Iterable[Ident], spec: DependencySpec,
                source: RowSource, timestamp: int,
                prev_global: str = "0" * 64,
                prev_token: str = "0" * 64) -> RICResult:
     """Algorithm 1, Steps 1-4 over one snapshot."""
+    source = _CachedSource(source)
     closure = compute_closure(anchors, spec, source)
     members = sorted(closure, key=_sort_key)
     snapshot = {m: spec.project(m, source.fetch(m)) for m in members}  # same snapshot
