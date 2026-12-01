@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.1.1
+
+### Added (authenticating the anchor)
+- `verify_ric_on_chain` now checks WHO sent the anchoring transaction.
+  Before, it only checked that a transaction carried the right 32 bytes, so an
+  attacker who rewrote the history could anchor forged commitments from their
+  own account and pass the check. New statuses: `untrusted_sender`,
+  `late_anchor`, `early_anchor`; the result reports `sender_checked`.
+- `SpiderWeave(trusted_senders=[...])`; the adapter's own anchoring address is
+  trusted by default. A verification-only deployment must pass the anchoring
+  account explicitly.
+- `verify_all_on_chain(chain_id)`: checks every recorded event (content,
+  sender, timing) against the blockchain.
+- `verify_chain_completeness()` and `EVMAdapter.anchor_count()`: compares the
+  number of recorded events with the number of anchors the account has sent, to
+  expose removed history (advisory; the account must be used only for anchoring).
+- `EVMAdapter.verify_on_chain` returns `sender`; `EVMAdapter.address`.
+- `ric_commit` reads each closure row once (the closure and the snapshot share the fetched rows).
+- `examples/benchmark_ric.py`: reproduces the paper's latency, throughput and chain-verification benchmarks.
+- `examples/forgery_eval.py`: what an insider with full knowledge must change
+  to hide the modification of one covered row, under three verifier models.
+
+
 ## 1.1.0
 
 ### Fixed
