@@ -37,8 +37,8 @@ from spiderweave.ric import (
     diff_members,
 )
 
-__version__ = "1.1.0"
-__author__ = "Priyanshu Chauhan"
+__version__ = "1.1.1"
+__author__ = "Priyanshu Chauhan and Dr. Renu Dalal"
 __license__ = "MIT"
 
 __all__ = [
