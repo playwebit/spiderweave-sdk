@@ -5,8 +5,8 @@ with open("README.md", "r", encoding="utf-8") as f:
 
 setup(
     name="spiderweave",
-    version="1.1.0",
-    author="Priyanshu Chauhan, Dr. Renu Dalal",
+    version="1.1.1",
+    author="Priyanshu Chauhan and Dr. Renu Dalal",
     author_email="",
     description="Cross-table hash architecture for tamper-proof blockchain data integrity",
     long_description=long_description,
