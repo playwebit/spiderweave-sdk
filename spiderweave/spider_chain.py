@@ -62,7 +62,8 @@ class SpiderWeave:
     def __init__(
         self,
         db_adapter: BaseDBAdapter,
-        blockchain_adapter: Optional[BaseBlockchainAdapter] = None
+        blockchain_adapter: Optional[BaseBlockchainAdapter] = None,
+        trusted_senders: Optional[List[str]] = None
     ):
         """
         Args:
@@ -71,9 +72,17 @@ class SpiderWeave:
             blockchain_adapter: Any BaseBlockchainAdapter implementation
                                 (PlayWebitAdapter, EVMAdapter, or custom)
                                 Optional — you can calculate hashes without anchoring.
+            trusted_senders:    Addresses allowed to anchor commitments. On-chain
+                                verification accepts an anchor only if it was
+                                sent by one of them. If omitted, the adapter's
+                                own anchoring address is used when it has one;
+                                a verification-only deployment should pass the
+                                anchoring account here, because without it an
+                                attacker can forge anchors from another account.
         """
         self.db = db_adapter
         self.blockchain = blockchain_adapter
+        self.trusted_senders = [a.lower() for a in (trusted_senders or [])]
         self.hash_engine = SpiderHashEngine()
         self.sequencer = ChainSequencer(db_adapter=db_adapter)
         self._tables: List[Dict] = []
@@ -526,25 +535,113 @@ class SpiderWeave:
                                             current.member_hashes)
         return out
 
-    def verify_ric_on_chain(self, commit: str, tx_hash: str) -> Dict:
+    def _trusted(self, explicit=None) -> List[str]:
+        if explicit:
+            return [a.lower() for a in explicit]
+        if self.trusted_senders:
+            return self.trusted_senders
+        addr = getattr(self.blockchain, "address", None)
+        return [addr.lower()] if addr else []
+
+    def verify_ric_on_chain(
+        self,
+        commit: str,
+        tx_hash: str,
+        trusted_senders: Optional[List[str]] = None,
+        event_timestamp: Optional[int] = None,
+        max_anchor_delay_s: Optional[float] = None,
+        clock_skew_s: float = 120.0
+    ) -> Dict:
         """
         Compare a commitment with what the blockchain shows for `tx_hash`.
 
         status:
-          "confirmed"   the transaction is mined and carries `commit`
-          "mismatch"    the transaction is mined and carries a DIFFERENT value
-          "unconfirmed" the transaction is not visible (pending, or the node
-                        view is stale); this is NOT evidence of tampering and
-                        should be retried later
+          "confirmed"        mined, carries `commit`, and (if a trusted sender
+                             is known) was sent by a trusted sender
+          "mismatch"         mined, but carries a DIFFERENT value
+          "untrusted_sender" carries `commit` but was NOT sent by a trusted
+                             sender: a forged anchor
+          "late_anchor"      block time is later than the event time plus
+                             `max_anchor_delay_s` (needs event_timestamp)
+          "early_anchor"     block time is earlier than the event time minus
+                             `clock_skew_s`; impossible for a genuine anchor
+          "unconfirmed"      not visible (pending or a stale node view); NOT
+                             evidence of tampering, retry later
+
+        `event_timestamp` is the event time tau in milliseconds. The result
+        has "sender_checked": False when no trusted sender was available, in
+        which case a forged anchor from another account would not be noticed.
         """
         if not self.blockchain:
             raise AdapterNotConfiguredError("No blockchain adapter configured.")
         v = self.blockchain.verify_on_chain(tx_hash)
         anchored = v.get("spider_hash")
-        if v.get("verified") and anchored:
-            return {"status": "confirmed" if anchored == commit else "mismatch",
-                    "anchored": anchored, "block_number": v.get("block_number")}
-        return {"status": "unconfirmed", "detail": v.get("error")}
+        if not (v.get("verified") and anchored):
+            return {"status": "unconfirmed", "detail": v.get("error")}
+        out = {"anchored": anchored, "block_number": v.get("block_number"),
+               "sender": v.get("sender"), "sender_checked": False}
+        if anchored != commit:
+            out["status"] = "mismatch"
+            return out
+        trusted = self._trusted(trusted_senders)
+        if trusted:
+            out["sender_checked"] = True
+            if not v.get("sender") or v["sender"].lower() not in trusted:
+                out["status"] = "untrusted_sender"
+                return out
+        block_time = v.get("timestamp")
+        if event_timestamp is not None and block_time is not None:
+            tau_s = event_timestamp / 1000.0
+            if block_time < tau_s - clock_skew_s:
+                out["status"] = "early_anchor"
+                return out
+            if max_anchor_delay_s is not None and block_time > tau_s + max_anchor_delay_s:
+                out["status"] = "late_anchor"
+                return out
+        out["status"] = "confirmed"
+        return out
+
+    def verify_all_on_chain(self, chain_id: str, **kw) -> Dict:
+        """
+        Check every recorded event of a chain against the blockchain
+        (content, sender, timing). Each event stores its transaction hash in
+        its metadata. Returns the status of each event and the failures.
+        """
+        import json as _json
+        results, bad = [], []
+        for ev in sorted(self.sequencer.get_chain_history(chain_id, limit=100000),
+                         key=lambda e: e.get("timestamp", 0)):
+            meta = ev.get("metadata") or {}
+            if isinstance(meta, str):
+                meta = _json.loads(meta)
+            tx = meta.get("tx_hash")
+            if not tx:
+                r = {"status": "no_tx_hash"}
+            else:
+                r = self.verify_ric_on_chain(ev["spider_hash"], tx,
+                                             event_timestamp=ev.get("timestamp"), **kw)
+            r["timestamp"] = ev.get("timestamp")
+            results.append(r)
+            if r["status"] not in ("confirmed",):
+                bad.append(r)
+        return {"valid": not bad, "checked": len(results), "problems": bad,
+                "results": results}
+
+    def verify_chain_completeness(self, trusted_sender: Optional[str] = None) -> Dict:
+        """
+        Advisory check for removed history. When the anchoring account is used
+        only for anchoring, the number of transactions it has sent equals the
+        number of anchors. A larger on-chain count than recorded events means
+        recorded events were deleted (or an anchor was sent and not recorded);
+        a smaller count means recorded events were not anchored by this account.
+        """
+        if not hasattr(self.blockchain, "anchor_count"):
+            raise AdapterNotConfiguredError(
+                "The blockchain adapter cannot count anchors.")
+        recorded = len(self.sequencer.get_chain_history(self.GLOBAL_CHAIN_ID, limit=1000000))
+        anchored = self.blockchain.anchor_count(trusted_sender)
+        return {"recorded": recorded, "anchored": anchored,
+                "complete": recorded == anchored, "difference": anchored - recorded}
 
     def verify_ric_snapshot(self, chain_id: str, stored_commit: str) -> Dict:
         """
