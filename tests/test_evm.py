@@ -50,3 +50,32 @@ def test_end_to_end_ric_on_evm(chain, nft_world):
     onchain = sc.blockchain.verify_on_chain(out["tx_hash"])
     assert onchain["spider_hash"] == out["commit"]                 # one 32-byte value anchors the whole closure
     assert sc.blockchain.get_cost(out["tx_hash"])["calldata_bytes"] == 32
+
+
+def test_sender_is_reported_and_forged_anchor_detected(chain, nft_world):
+    w3, acct = chain; t, pks, fks, edges = nft_world
+    attacker = w3.eth.account.create()
+    w3.eth.send_transaction({"from": w3.eth.accounts[0], "to": attacker.address, "value": 10**18})
+    good_adapter = EVMAdapter(w3=w3, private_key=acct.key.hex())
+    sc = SpiderWeave(MockDB(), good_adapter)                          # trusts its own anchoring address by default
+    spec = DependencySpec(pks, fks, edges)
+    out = sc.create_and_anchor_ric("T1", "mint", [("nfts", "T1")], spec, InMemoryRowSource(t), timestamp=1000)
+    assert good_adapter.verify_on_chain(out["tx_hash"])["sender"] == acct.address
+    forged = EVMAdapter(w3=w3, private_key=attacker.key.hex()).anchor_hash(out["commit"], "T1", "mint")
+    assert sc.verify_ric_on_chain(out["commit"], out["tx_hash"])["status"] == "confirmed"
+    assert sc.verify_ric_on_chain(out["commit"], forged)["status"] == "untrusted_sender"
+    # a verification-only deployment passes the anchoring account explicitly
+    verifier = SpiderWeave(MockDB(), EVMAdapter(w3=w3), trusted_senders=[acct.address])
+    assert verifier.verify_ric_on_chain(out["commit"], forged)["status"] == "untrusted_sender"
+
+
+def test_anchor_count_matches_recorded_events(chain, nft_world):
+    w3, acct = chain; t, pks, fks, edges = nft_world
+    db = MockDB(); sc = SpiderWeave(db, EVMAdapter(w3=w3, private_key=acct.key.hex()))
+    spec = DependencySpec(pks, fks, edges)
+    for ts in (1000, 2000, 3000):
+        sc.create_and_anchor_ric("T1", "update", [("nfts", "T1")], spec, InMemoryRowSource(t), timestamp=ts)
+    assert sc.verify_chain_completeness()["complete"]
+    db.events = [e for e in db.events if e["timestamp"] != 3000]      # newest event removed from the history
+    r = sc.verify_chain_completeness()
+    assert not r["complete"] and r["difference"] == 1
