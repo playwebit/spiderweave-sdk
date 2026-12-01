@@ -33,14 +33,15 @@ class MockDB(BaseDBAdapter):
 
 
 class MockChain(BaseBlockchainAdapter):
-    def __init__(self): self.txs = {}; self.fail = False
+    def __init__(self): self.txs = {}; self.fail = False; self.sender = "0xA11CE"; self.now = 0
     def anchor_hash(self, spider_hash, chain_id, event_type, metadata=None):
         if self.fail: raise ConnectionError("node unreachable")
         tx = "0x" + hashlib.sha256((spider_hash + str(len(self.txs))).encode()).hexdigest()
-        self.txs[tx] = dict(spider_hash=spider_hash, chain_id=chain_id); return tx
+        self.txs[tx] = dict(spider_hash=spider_hash, chain_id=chain_id, sender=self.sender, time=self.now); return tx
     def verify_on_chain(self, tx_hash):
         t = self.txs.get(tx_hash)
-        return {"verified": bool(t), "spider_hash": t and t["spider_hash"], "block_number": 1, "timestamp": 0}
+        return {"verified": bool(t), "spider_hash": t and t["spider_hash"], "block_number": 1,
+                "timestamp": t["time"] if t else 0, "sender": t and t["sender"]}
     def get_anchored_hashes(self, chain_id, limit=50):
         return [v for v in self.txs.values() if v["chain_id"] == chain_id]
 
